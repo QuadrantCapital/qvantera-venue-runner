@@ -88,6 +88,42 @@ describe('relayHttp', () => {
     expect((await relayHttp(client, request(`${base}/?status=429`))).status).toBe(429)
   })
 
+  it('hands a redirect back as the answer, and sends nothing to where it points', async () => {
+    const elsewhere: string[] = []
+    const other = http.createServer((req, res) => {
+      elsewhere.push(`${req.method} ${req.url}`)
+      res.end('{}')
+    })
+    await new Promise<void>((resolve) => other.listen(0, '127.0.0.1', resolve))
+    const location = `http://localhost:${(other.address() as AddressInfo).port}/taken`
+    server.removeAllListeners('request')
+    server.on('request', (req, res) => {
+      const status = Number(new URL(req.url ?? '/', 'http://x').searchParams.get('status'))
+      req.resume()
+      res.writeHead(status, { location }).end('moved')
+    })
+    try {
+      // 302 would be followed as a GET without the body, 307 as the same POST with it.
+      for (const status of [302, 307]) {
+        const res = await relayHttp(
+          createVenueHttpClient(),
+          request(`${base}/api/v4/spot/orders?status=${status}`, {
+            method: 'POST',
+            headers: [{ name: 'KEY', value: 'api-key' }],
+            body: enc.encode('{}'),
+          }),
+        )
+        expect(res).toMatchObject({ status })
+        expect(res.headers).toEqual(expect.arrayContaining([{ name: 'location', value: location }]))
+        expect(Buffer.from(res.body!).toString('utf8')).toBe('moved')
+      }
+      expect(elsewhere).toEqual([])
+    } finally {
+      other.closeAllConnections()
+      await new Promise((resolve) => other.close(resolve))
+    }
+  })
+
   it('answers timeout for a request sent and not answered in time, and lane_failed for one that never connected', async () => {
     const client = createVenueHttpClient()
     const slow = await relayHttp(client, request(`${base}/?delay=500`, { timeoutMs: 100 }))
