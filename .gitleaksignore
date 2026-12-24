@@ -1,0 +1,2 @@
+# One fingerprint per false positive in history (commit:file:rule:line), the reason above it.
+# A line still in the tree is answered with a `gitleaks:allow` comment on it too.

@@ -1,0 +1,19 @@
+title = "qvantera-venue-runner"
+
+# The default rules, and the platform's own token formats: shown once and pasted into `qv` configs
+# and runner install commands, so the likeliest to land in a commit. A placeholder like
+# `qv_pat_<prefix>_<secret>` does not match.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "qvantera-personal-access-token"
+description = "A Qvantera personal access token"
+regex = '''qv_pat_[0-9a-f]{12}_[A-Za-z0-9_-]{43}'''
+keywords = ["qv_pat_"]
+
+[[rules]]
+id = "qvantera-runner-token"
+description = "A Qvantera venue runner token"
+regex = '''qv_rnr_[0-9a-f]{12}_[A-Za-z0-9_-]{43}'''
+keywords = ["qv_rnr_"]
