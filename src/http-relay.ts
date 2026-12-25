@@ -13,7 +13,8 @@ type RunnerHttpResponse = WirePayloadByType['RunnerHttpResponse']
  *
  * `timeout` closes a pooled socket after 5 s idle, as Node's global agent does: a venue's load
  * balancer that closes idle connections first would otherwise race a request onto a dead socket,
- * and a create on a reset socket is `ambiguous`. `maxSockets` bounds concurrent connections per
+ * and a create on a reset socket is `ambiguous`. It also gives up on a connection that has not opened
+ * in those 5 s, as a `timeout`. `maxSockets` bounds concurrent connections per
  * venue host across every credential (MEXC allows 12 requests/s per key); `maxFreeSockets` keeps
  * one credential's burst warm for the next.
  */
@@ -96,6 +97,9 @@ export async function relayHttp(client: AxiosInstance, req: RunnerHttpRequest): 
       headers: Object.fromEntries(req.headers.map((h) => [h.name, h.value])),
       data: req.body.byteLength > 0 ? Buffer.from(req.body) : undefined,
       timeout: req.timeoutMs,
+      // The operator's allowed hosts are checked against this URL alone, and the headers carry the API
+      // key: a redirect is the venue's answer, handed back, never a second request.
+      maxRedirects: 0,
     })
     const reused = reusedSocket(res.request)
     return {

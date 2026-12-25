@@ -64,6 +64,11 @@ fallback, wrapper or repeated validation without a failure you can name (C1–C5
 
 `yarn build` · `yarn test` · `yarn typecheck` · `yarn lint` · `yarn audit:deps` · `yarn dev`
 
+`scripts/gitleaks.sh history|staged|selftest` looks for secrets: CI's `test` job scans every commit, and the
+pre-commit hook what is staged. Enable the hook once per clone: `git config core.hooksPath .githooks`. A
+false positive is an inline `gitleaks:allow` comment, or for a commit already in history its fingerprint in
+`.gitleaksignore` with the reason; `.gitleaks.toml` is not widened for it.
+
 `*.nats.test.ts` start a throwaway `nats:2.15.2-alpine` with their own configuration
 (`src/nats-harness.ts`) and skip only without Docker.
 

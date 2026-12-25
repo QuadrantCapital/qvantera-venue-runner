@@ -27,6 +27,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The secret scan reads every commit.
+          fetch-depth: 0
+      # No secret in any commit; the self-test plants one and expects a refusal.
+      - run: ./scripts/gitleaks.sh selftest
+      - run: ./scripts/gitleaks.sh history
       - run: corepack enable
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
         with:
