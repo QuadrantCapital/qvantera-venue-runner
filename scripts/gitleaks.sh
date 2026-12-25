@@ -18,6 +18,9 @@ IMAGE=ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
+# Without it gitleaks reads every ref, and a self-hosted runner's clone keeps those of old runs.
+HISTORY=--log-opts=HEAD
+
 # scan <repository> <gitleaks git flags…>. The repository's own .gitleaks.toml and .gitleaksignore.
 scan() {
   local repo="$1"
@@ -73,7 +76,7 @@ selftest() {
   git -C "$tmp" add notes.txt
   expect 0 "a staged scan of a clean file" --staged
   git -C "$tmp" commit -q -m clean
-  expect 0 "a history scan of a clean repository"
+  expect 0 "a history scan of a clean repository" "$HISTORY"
 
   for secret in "${planted[@]}"; do
     echo "token = $secret" >"$tmp/planted.env"
@@ -84,14 +87,16 @@ selftest() {
     GIT_INDEX_FILE="$tmp/.git/index.of-commit-a" expect 2 "a scan of ${secret:0:7}… staged by commit -a" --staged
     git -C "$tmp" add planted.env
     git -C "$tmp" commit -q -m planted
-    expect 2 "a history scan of ${secret:0:7}…"
+    expect 2 "a history scan of ${secret:0:7}…" "$HISTORY"
+    git -C "$tmp" branch -q -f elsewhere
     git -C "$tmp" reset -q --hard HEAD~1
+    expect 0 "a history scan with ${secret:0:7}… on another branch" "$HISTORY"
   done
   echo "selftest: a planted secret is refused staged and in history; a clean repository passes"
 }
 
 case "${1:-}" in
-  history) scan "$root" ;;
+  history) scan "$root" "$HISTORY" ;;
   staged) scan "$root" --staged ;;
   selftest) selftest ;;
   *) echo "usage: $0 history|staged|selftest" >&2; exit 64 ;;
