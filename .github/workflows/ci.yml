@@ -52,6 +52,8 @@ jobs:
       - run: ./.github/supply-chain.sh no-oidc .github/workflows
       - run: bash .github/supply-chain.test.sh
       - run: bash .github/promote-image.test.sh
+      # The workflow that tells the owner a run is red, against a gh shim; each mutation must fail a case.
+      - run: bash scripts/ci/failed-runs.test.sh
       - run: yarn typecheck
       - run: yarn lint
       - run: ./.github/check-subject-literals.sh

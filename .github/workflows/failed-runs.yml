@@ -1,0 +1,41 @@
+# Tells the owner that a workflow is red on dev or main, and that it is green again: one issue for each
+# (scripts/ci/failed-runs.sh).
+#
+# GitHub starts it when another workflow's run ends. A job in each of them would not run when its run waited a day
+# for a runner or was not started at all. GitHub takes this file and the script from main, never from the run that
+# ended, and of that run only its number comes in.
+name: failed-runs
+
+on:
+  workflow_run:
+    # Every other workflow of this folder: GitHub has no word for "all".
+    workflows: [ci, nightly-audit, prune-pr-images, scorecard]
+    types: [completed]
+    branches: [dev, main]
+
+# Side by side, two would open two issues. Of those that wait GitHub keeps the last, which sees what they would have.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.path }}-${{ github.event.workflow_run.head_branch }}
+
+permissions:
+  contents: read
+
+jobs:
+  tell:
+    # Not on the owner's runners: that they are down is one of the things to tell.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - run: ./scripts/ci/failed-runs.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          # Whom GitHub mails.
+          ASSIGNEE: LeonPucin
